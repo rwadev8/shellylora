@@ -1,217 +1,227 @@
-sensor:
-  - platform: filter
-    name: "stat_h6_power"
-    unique_id: stat_h6_power
-    entity_id: sensor.stat_h6_power_raw
-    filters:
-      - filter: range
-        lower_bound: -950
-        upper_bound: 5000
-
-  - platform: filter
-    name: "stat_h6_pv_power"
-    unique_id: stat_h6_pv_power
-    entity_id: sensor.stat_h6_pv_power_raw
-    filters:
-      - filter: range
-        lower_bound: 0
-        upper_bound: 950
-
-template:
-  - sensor:
-      - name: "stat_h6_power_raw"
-        state: "{{ states('number.s4lo02_h6power') }}"
-        availability: >
-          {{ states('number.s4lo02_h6power') not in [none, 'unknown', 'unavailable', 'none', ''] }}
-        unit_of_measurement: W
-        device_class: power
-        state_class: measurement
-  - sensor:
-      - name: "stat_h6_pv_power_raw"
-        state: "{{ states('number.s4lo02_h6pvpower') }}"
-        availability: >
-          {{ states('number.s4lo02_h6pvpower') not in [none, 'unknown', 'unavailable', 'none', ''] }}
-        unit_of_measurement: W
-        device_class: power
-        state_class: measurement
-
-  - sensor:
-    - name: "stat_h6_energy"
-      unique_id: stat_h6_energy
-      state: >
-        {{ (states('number.s4lo02_h6energy') | float / 1000) | round(2) }}
-      availability: >
-        {{ states('number.s4lo02_h6energy') not in ['unknown', 'unavailable', 'none', ''] }}
-      unit_of_measurement: kWh
+mqtt:
+  sensor:
+    - name: "h6 energy"
       device_class: energy
+      unique_id: h6_energy
       state_class: total_increasing
+      unit_of_measurement: Wh
+      state_topic: "iot/power/h6/data/pwen"
+      value_template: "{{ value_json.h6energy }}"
+      availability_topic: "iot/power/h6/availability"
+      payload_available: "online"
+      payload_not_available: "offline"
+      device:
+        name: "esp32p4lora"
+        identifiers:
+          - "esp32p4lora"
+        model: ESP32P4dev
+        manufacturer: Espressif
+        sw_version: 3.0.3
 
-  - sensor:
-    - name: "stat_h6_pv_energy"
-      unique_id: stat_h6_pv_energy
-      state: >
-        {{ (states('number.s4lo02_h6pvenergy') | float / 1000) | round(2) }}
-      availability: >
-        {{ states('number.s4lo02_h6pvenergy') not in ['unknown', 'unavailable', 'none', ''] }}
-      unit_of_measurement: kWh
+    - name: "h6 pv energy"
       device_class: energy
+      unique_id: h6_pv_energy
       state_class: total_increasing
-
-  - sensor:
-    - name: "stat_h6_energy2"
-      unique_id: stat_h6_energy2
-      state: >
-        {% set val = (states('number.s4lo02_h6energy') | float(none) / 1000) | round(2) if states('number.s4lo02_h6energy') not in ['unknown', 'unavailable', 'none', ''] else none %}
-        {% set prev = states('sensor.stat_h6_energy2') | float(0) %}
-        {% set max_increase_percent = 1.10 %}
-        
-        {% if val is none %}
-          {{ prev }}
-        {% elif prev == 0 %}
-          {{ val }}
-        {% elif val >= prev and val <= (prev * max_increase_percent) %}
-          {{ val }}
-        {% else %}
-          {{ prev }}
-        {% endif %}
-      availability: >
-        {{ states('number.s4lo02_h6energy') not in ['unknown', 'unavailable', 'none', ''] }}
-      attributes:
-        status: >
-          {% set val = (states('number.s4lo02_h6energy') | float(none) / 1000) | round(2) if states('number.s4lo02_h6energy') not in ['unknown', 'unavailable', 'none', ''] else none %}
-          {% set prev = states('sensor.stat_h6_energy2') | float(0) %}
-          {% set max_increase_percent = 1.10 %}
-          
-          {% if val is none %}
-            unavailable
-          {% elif prev == 0 %}
-            initialized
-          {% elif val >= prev and val <= (prev * max_increase_percent) %}
-            updated
-          {% else %}
-            rejected
-          {% endif %}
-        raw_value: "{{ states('number.s4lo02_h6energy') }}"
-      unit_of_measurement: kWh
-      device_class: energy
-      state_class: total_increasing
-      
-  - sensor:
-    - name: "stat_h6_pv_energy2"
-      unique_id: stat_h6_pv_energy2
-      state: >
-        {% set val = (states('number.s4lo02_h6pvenergy') | float(none) / 1000) | round(2) if states('number.s4lo02_h6pvenergy') not in ['unknown', 'unavailable', 'none', ''] else none %}
-        {% set prev = states('sensor.stat_h6_pv_energy2') | float(0) %}
-        {% set max_increase_percent = 1.10 %}
-        
-        {% if val is none %}
-          {{ prev }}
-        {% elif prev == 0 %}
-          {{ val }}
-        {% elif val >= prev and val <= (prev * max_increase_percent) %}
-          {{ val }}
-        {% else %}
-          {{ prev }}
-        {% endif %}
-      availability: >
-        {{ states('number.s4lo02_h6energy') not in ['unknown', 'unavailable', 'none', ''] }}
-      attributes:
-        status: >
-          {% set val = (states('number.s4lo02_h6pvenergy') | float(none) / 1000) | round(2) if states('number.s4lo02_h6pvenergy') not in ['unknown', 'unavailable', 'none', ''] else none %}
-          {% set prev = states('sensor.stat_h6_pv_energy2') | float(0) %}
-          {% set max_increase_percent = 1.10 %}
-          
-          {% if val is none %}
-            unavailable
-          {% elif prev == 0 %}
-            initialized
-          {% elif val >= prev and val <= (prev * max_increase_percent) %}
-            updated
-          {% else %}
-            rejected
-          {% endif %}
-        raw_value: "{{ states('number.s4lo02_h6pvenergy') }}"
-      unit_of_measurement: kWh
-      device_class: energy
-      state_class: total_increasing
-      
-  - sensor:
-    - name: "stat_h6_pv_power_err"
-      unique_id: stat_h6_pv_power_err
-      state: >
-        {% set val = states('number.s4lo02_h6pvpower') | float(none) %}
-        {% set min_val = 0 %}
-        {% set max_val = 950 %}
-        {% if val is not none and val < min_val and val > max_val %}
-          {{ val | round(0) }}
-        {% endif %}
-      availability: >
-        {{ states('number.s4lo02_h6pvpower') not in ['unknown', 'unavailable', 'none', ''] }}
-      unit_of_measurement: W
+      unit_of_measurement: Wh
+      state_topic: "iot/power/h6/data/pwen"
+      value_template: "{{ value_json.h6pvenergy }}"
+      availability_topic: "iot/power/h6/availability"
+      payload_available: "online"
+      payload_not_available: "offline"
+      device:
+        identifiers:
+          - "esp32p4lora"
+  
+    - name: "h6 power"
       device_class: power
-      state_class: measurement      
-
-  # filtered values to get around bad lora data
-  - sensor:
-    - name: "stat_h6_energy_filtered"
-      unique_id: stat_h6_energy_filtered
-      state: >
-        {% set val = states('sensor.stat_h6_energy') | float(none) %}
-        {% set prev = states('sensor.stat_h6_energy_filtered') | float(0) %}
-        {% set elapsed_hours = (as_timestamp(now()) - as_timestamp(states.sensor.stat_h6_energy_filtered.last_changed)) / 3600 %}
-        {% set first_hour_kwh = 5.0 %}
-        {% set additional_hour_kwh = 1.0 %}
-        
-        {% if elapsed_hours <= 1 %}
-          {% set max_allowed = prev + (first_hour_kwh * elapsed_hours) %}
-        {% else %}
-          {% set max_allowed = prev + first_hour_kwh + (additional_hour_kwh * (elapsed_hours - 1)) %}
-        {% endif %}
-
-        {% if val is not none %}
-          {% if prev == 0 %}
-            {{ val }}
-          {% else %}
-            {% if val <= max_allowed %}
-              {{ val }}
-            {% else %}
-              {{ prev }}
-            {% endif %}
-          {% endif %}
-        {% else %}
-          {{ prev }}
-        {% endif %}
-      availability: >
-        {{ states('sensor.stat_h6_energy') not in ['unknown', 'unavailable', 'none', ''] }}
-      unit_of_measurement: kWh
+      unique_id: h6_power
+      state_class: measurement
+      unit_of_measurement: W
+      state_topic: "iot/power/h6/data/pwen"
+      value_template: "{{ value_json.h6power }}"
+      availability_topic: "iot/power/h6/availability"
+      payload_available: "online"
+      payload_not_available: "offline"
+      device:
+        identifiers:
+          - "esp32p4lora"
+  
+    - name: "h6 pv power"
+      device_class: power
+      unique_id: h6_pv_power
+      state_class: measurement
+      unit_of_measurement: W
+      state_topic: "iot/power/h6/data/pwen"
+      value_template: "{{ value_json.h6pvpower }}"
+      availability_topic: "iot/power/h6/availability"
+      payload_available: "online"
+      payload_not_available: "offline"
+      device:
+        identifiers:
+          - "esp32p4lora"
+  
+    - name: "h6 export energy"
       device_class: energy
+      unique_id: h6_export_energy
       state_class: total_increasing
-      
-  - sensor:
-    - name: "stat_h6_pv_energy_filtered"
-      unique_id: stat_h6_pv_energy_filtered
-      state: >
-        {% set val = states('sensor.stat_h6_pv_energy') | float(none) %}
-        {% set prev = states('sensor.stat_h6_pv_energy_filtered') | float(0) %}
-        {% set elapsed_hours = (as_timestamp(now()) - as_timestamp(states.sensor.stat_h6_pv_energy_filtered.last_changed)) / 3600 %}
-        {% set max_kwh_per_hour = 0.95 %}
-        {% set max_allowed = prev + (max_kwh_per_hour * elapsed_hours) %}
+      unit_of_measurement: Wh
+      state_topic: "iot/power/h6/data/enexp"
+      value_template: "{{ value_json.exportEnergy }}"
+      availability_topic: "iot/power/h6/availability"
+      payload_available: "online"
+      payload_not_available: "offline"
+      device:
+        identifiers:
+          - "esp32p4lora"
 
-        {% if val is not none %}
-          {% if prev == 0 %}
-            {{ val }}
-          {% else %}
-            {% if val <= max_allowed %}
-              {{ val }}
-            {% else %}
-              {{ prev }}
-            {% endif %}
-          {% endif %}
-        {% else %}
-          {{ prev }}
-        {% endif %}
-      availability: >
-        {{ states('sensor.stat_h6_pv_energy') not in ['unknown', 'unavailable', 'none', ''] }}
-      unit_of_measurement: kWh
+    - name: "h6 rssi"
+      device_class: signal_strength
+      unique_id: h6_rssi
+      state_class: measurement
+      unit_of_measurement: dBm
+      state_topic: "iot/power/h6/status"
+      value_template: "{{ value_json.rssi | float }}"
+      availability_topic: "iot/power/h6/availability"
+      payload_available: "online"
+      payload_not_available: "offline"
+      icon: mdi:wifi-strength-2
+      device:
+        identifiers:
+          - "esp32p4lora"
+  
+    - name: "h6 snr"
+      device_class: signal_strength
+      unique_id: h6_snr
+      state_class: measurement
+      unit_of_measurement: dB
+      state_topic: "iot/power/h6/status"
+      value_template: "{{ value_json.snr | float }}"
+      availability_topic: "iot/power/h6/availability"
+      payload_available: "online"
+      payload_not_available: "offline"
+      icon: mdi:signal
+      device:
+        identifiers:
+          - "esp32p4lora"
+          
+    - name: "h6 cserr"
+      unique_id: h6_checksum_error
+      state_class: total
+      #unit_of_measurement: "errors"
+      state_topic: "iot/power/h6/status"
+      value_template: "{{ value_json.checksumErr | int }}"
+      availability_topic: "iot/power/h6/availability"
+      payload_available: "online"
+      payload_not_available: "offline"
+      icon: mdi:counter
+      device:
+        identifiers:
+          - "esp32p4lora"
+
+    - name: "h6 lorarcv msg"
+      unique_id: h6_lorarcv_msg
+      state_topic: "iot/power/h6/status"
+      value_template: "{{ value_json.msg | default('') }}"
+      availability_topic: "iot/power/h6/availability"
+      payload_available: "online"
+      payload_not_available: "offline"
+      icon: mdi:alert
+      device:
+        identifiers:
+          - "esp32p4lora"
+
+    - name: "h6 wifi rssi"
+      device_class: signal_strength
+      unique_id: h6_wifi_rssi
+      state_class: measurement
+      unit_of_measurement: dB
+      state_topic: "iot/power/h6/data/health"
+      value_template: "{{ value_json.wifiRssi | int }}"
+      availability_topic: "iot/power/h6/availability"
+      payload_available: "online"
+      payload_not_available: "offline"
+      icon: mdi:signal
+      device:
+        identifiers:
+          - "esp32p4lora"
+
+    - name: "h6 wifi status"
+      unique_id: h6_wifi_status
+      state_topic: "iot/power/h6/data/health"
+      value_template: "{{ value_json.wifiStatus }}"
+      availability_topic: "iot/power/h6/availability"
+      payload_available: "online"
+      payload_not_available: "offline"
+      force_update: true
+      device:
+        identifiers:
+          - "esp32p4lora"
+
+    - name: "h6 temp lora"
+      device_class: temperature
+      unique_id: h6_temp_lora
+      state_class: measurement
+      unit_of_measurement: °C
+      state_topic: "iot/power/h6/data/health"
+      value_template: "{{ value_json.tempC | int }}"
+      availability_topic: "iot/power/h6/availability"
+      payload_available: "online"
+      payload_not_available: "offline"
+      icon: mdi:signal
+      device:
+        identifiers:
+          - "esp32p4lora"
+
+    - name: "h6 lora uptime"
+      unique_id: h6_lora_uptime
+      state_class: measurement
+      device_class: duration
+      unit_of_measurement: s
+      state_topic: "iot/power/h6/data/health"
+      value_template: "{{ value_json.uptime | int }}"
+      availability_topic: "iot/power/h6/availability"
+      payload_available: "online"
+      payload_not_available: "offline"
+      device:
+        identifiers:
+          - "esp32p4lora"
+
+    - name: "h6 batt charge energy"
       device_class: energy
+      unique_id: h6_batt_charge_energy
       state_class: total_increasing
+      unit_of_measurement: kWh
+      state_topic: "iot/power/h6/data/batt"
+      value_template: "{{ value_json.chargeEn }}"
+      availability_topic: "iot/power/h6/availability"
+      payload_available: "online"
+      payload_not_available: "offline"
+      device:
+        identifiers:
+          - "esp32p4lora"
+
+    - name: "h6 batt discharge energy"
+      device_class: energy
+      unique_id: h6_batt_discharge_energy
+      state_class: total_increasing
+      unit_of_measurement: kWh
+      state_topic: "iot/power/h6/data/batt"
+      value_template: "{{ value_json.disChargeEn }}"
+      availability_topic: "iot/power/h6/availability"
+      payload_available: "online"
+      payload_not_available: "offline"
+      device:
+        identifiers:
+          - "esp32p4lora"
+
+    - name: "h6 batt updated"
+      device_class: timestamp
+      unique_id: h6_batt_updated
+      state_topic: "iot/power/h6/data/batt"
+      value_template: "{{ value_json.lastUpdated | as_datetime | as_local}}"
+      availability_topic: "iot/power/h6/availability"
+      payload_available: "online"
+      payload_not_available: "offline"
+      device:
+        identifiers:
+          - "esp32p4lora"
