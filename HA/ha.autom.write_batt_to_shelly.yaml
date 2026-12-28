@@ -1,0 +1,33 @@
+alias: VENUS energy to shelly component
+description: >
+  publish the battery energy data to shelly components so they can be sent via
+  lora
+
+  use the last update value to check on the receiving HA when the last update
+  was sent
+triggers:
+  - trigger: time_pattern
+    minutes: /2
+conditions:
+  - condition: template
+    value_template: |
+      {{ has_value('sensor.marstek_venus_e_3_0_total_charging_energy')
+         and has_value('sensor.marstek_venus_e_3_0_total_discharging_energy') }}
+actions:
+  - action: number.set_value
+    target:
+      entity_id: number.s41pmlo01_h6batchargeenergy
+    data:
+      value: '{{ states(''sensor.marstek_venus_e_3_0_total_charging_energy'') }}'
+  - action: number.set_value
+    target:
+      entity_id: number.s41pmlo01_h6batdischargeenergy
+    data:
+      value: '{{ states(''sensor.marstek_venus_e_3_0_total_discharging_energy'') }}'
+  - action: number.set_value
+    target:
+      entity_id: number.s41pmlo01_h6batlastupdated
+    data:
+      value: >-
+        {{ as_timestamp(states.sensor.marstek_venus_e_3_0_total_charging_energy.last_reported) | int
+        }}
