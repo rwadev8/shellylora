@@ -4,6 +4,7 @@ var TEL = {
     H6_PWEN:        0x11,  // periodic power and energy data
     H6_ENEXP:       0x22,  // energy export data
     H6_HEALTH:      0x33,  // health status data, wlan, ha 
+	H6_BATT:        0x44,  // venus battery energy data
     GET_H6_ENEXP:   0xaa,  // request energy export data
     GET_H6_HEALTH:  0xbb   // request health data
 };
@@ -216,6 +217,23 @@ function sendHEALTHData() {
     });
 }
 
+// send venus E battery data
+function sendBattData() {
+    var chargekWh = Number(getComponentValue("number:205", "value")) || 0;
+    var dischargekWh = Number(getComponentValue("number:206", "value")) || 0;
+    var dataTs = Number(getComponentValue("number:207", "value")) || 0;
+
+    var payload = [TEL.H6_BATT];
+    addValueToPayload(payload, chargekWh, 10, 4);     // kWh*10 to get one decimal
+    addValueToPayload(payload, dischargekWh, 10, 4);  // kWh*10 to get one decimal
+    addValueToPayload(payload, dataTs, 1, 4);         // Unix seconds
+	
+	var checksum = calculateCrc8(payload);
+	print("  batt bytes: " + payload.length + ",  checksum: 0x" + checksum.toString(16) + ", 0b" + byteToBinary(checksum));
+    payload.push(checksum);
+    loraSend(payload);
+}
+
 // register lora receive handler
 Shelly.addEventHandler(function(event) {
     if (event.component === "lora:100" && event.info && event.info.event === "lora_received") {
@@ -248,6 +266,7 @@ Shelly.call("Lora.GetStatus", {id: 100}, function(result) {
 
 // Schedule periodic calls, second param true means run every interation, false will run only once
 print("setting periodic timers");
-Timer.set(2 * 60 * 1000, true, sendPWENData, null); // very 2 min power and energy data
+Timer.set(3 * 60 * 1000, true, sendPWENData, null); // very 3 min power and energy data
 Timer.set(181 * 60 * 1000, true, sendENEXPData, null); // very 3 hours energy export
 Timer.set(123 * 60 * 1000, true, sendHEALTHData, null); // very 2 hours health data
+Timer.set(11 * 60 * 1000, true, sendBattData, null);
